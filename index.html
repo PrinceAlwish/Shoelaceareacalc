@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PENZD Land Area Calculator & Canvas Plotter</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            color: #0f172a;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--border);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="file"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        textarea {
+            height: 120px;
+            font-family: monospace;
+            resize: vertical;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.secondary {
+            background-color: #64748b;
+        }
+
+        button.secondary:hover {
+            background-color: #475569;
+        }
+
+        .results {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f1f5f9;
+            border-radius: 6px;
+        }
+
+        .results h3 {
+            margin-bottom: 8px;
+            font-size: 1rem;
+            color: #334155;
+        }
+
+        .stat {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-sub {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        canvas {
+            width: 100%;
+            height: 400px;
+            background-color: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            display: block;
+        }
+
+        .table-wrapper {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: #f1f5f9;
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+        }
+
+        .error {
+            color: #dc2626;
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>PENZD Land Plotter & Area Calculator (Shoelace Formula)</h1>
+
+    <div class="container">
+        <!-- Input & Results Column -->
+        <div class="card">
+            <div class="form-group">
+                <label for="fileInput">Upload PENZD CSV File:</label>
+                <input type="file" id="fileInput" accept=".csv, .txt">
+            </div>
+
+            <div class="form-group">
+                <label for="csvText">Or Paste CSV Data (Format: Point, Easting, Northing, Elevation, Description):</label>
+                <textarea id="csvText" placeholder="1, 100.00, 100.00, 10.0, Boundary&#10;2, 250.00, 120.00, 10.5, Boundary&#10;3, 200.00, 300.00, 11.0, Boundary&#10;4, 80.00, 220.00, 9.8, Boundary"></textarea>
+            </div>
+
+            <div class="btn-group">
+                <button onclick="processCSV()">Calculate & Draw</button>
+                <button class="secondary" onclick="loadSampleData()">Load Sample Data</button>
+            </div>
+
+            <div id="errorMessage" class="error"></div>
+
+            <div class="results">
+                <h3>Calculated Output</h3>
+                <div class="stat" id="areaVal">Area: 0.00 sq. units</div>
+                <div class="stat-sub" id="acresVal">0.0000 Acres / 0.0000 Hectares</div>
+                <div class="stat-sub" id="perimeterVal" style="margin-top: 6px;">Perimeter: 0.00 units</div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>P</th>
+                            <th>Easting (X)</th>
+                            <th>Northing (Y)</th>
+                            <th>Z</th>
+                            <th>Desc</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pointsTable">
+                        <tr><td colspan="5" style="text-align: center; color: #94a3b8;">No data loaded</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Canvas Column -->
+        <div class="card">
+            <label>Polygon Preview (Auto-Scaled HTML Canvas):</label>
+            <canvas id="plotCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Sample PENZD Data
+        const sampleData = 
+`1, 500.000, 1000.000, 105.2, Point 1
+2, 650.500, 1020.000, 106.1, Point 2
+3, 720.000, 1180.500, 104.8, Point 3
+4, 580.250, 1250.000, 103.5, Point 4
+5, 480.000, 1120.000, 104.0, Point 5`;
+
+        function loadSampleData() {
+            document.getElementById('csvText').value = sampleData;
+            processCSV();
+        }
+
+        // Handle File Upload
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('csvText').value = e.target.result;
+                processCSV();
+            };
+            reader.readAsText(file);
+        });
+
+        // Parse CSV string into array of point objects
+        function parsePENZD(csvString) {
+            const lines = csvString.trim().split('\n');
+            const points = [];
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                const cols = line.split(',').map(c => c.trim());
+                if (cols.length < 3) continue; // Need at least P, E, N
+
+                const p = cols[0];
+                const e = parseFloat(cols[1]);
+                const n = parseFloat(cols[2]);
+                const z = cols[3] !== undefined ? parseFloat(cols[3]) : 0;
+                const d = cols[4] || '';
+
+                if (!isNaN(e) && !isNaN(n)) {
+                    points.push({ p, e, n, z, d });
+                }
+            }
+            return points;
+        }
+
+        // Calculate Area using Shoelace Formula
+        function calculateShoelaceArea(points) {
+            const numPoints = points.length;
+            if (numPoints < 3) return 0;
+
+            let area = 0;
+            for (let i = 0; i < numPoints; i++) {
+                const current = points[i];
+                const next = points[(i + 1) % numPoints]; // Wrap around to the first point
+
+                area += (current.e * next.n) - (next.e * current.n);
+            }
+
+            return Math.abs(area) / 2.0;
+        }
+
+        // Calculate Perimeter
+        function calculatePerimeter(points) {
+            let perimeter = 0;
+            const numPoints = points.length;
+            if (numPoints < 2) return 0;
+
+            for (let i = 0; i < numPoints; i++) {
+                const current = points[i];
+                const next = points[(i + 1) % numPoints];
+
+                const de = next.e - current.e;
+                const dn = next.n - current.n;
+                perimeter += Math.sqrt(de * de + dn * dn);
+            }
+            return perimeter;
+        }
+
+        // Update the HTML Points Table
+        function updateTable(points) {
+            const tbody = document.getElementById('pointsTable');
+            tbody.innerHTML = '';
+
+            if (points.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #94a3b8;">No valid data</td></tr>';
+                return;
+            }
+
+            points.forEach(pt => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${pt.p}</strong></td>
+                    <td>${pt.e.toFixed(3)}</td>
+                    <td>${pt.n.toFixed(3)}</td>
+                    <td>${isNaN(pt.z) ? '-' : pt.z.toFixed(2)}</td>
+                    <td>${pt.d}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Draw Polygon on HTML5 Canvas
+        function drawPolygon(points) {
+            const canvas = document.getElementById('plotCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Handle high DPI display pixel ratios
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const width = rect.width;
+            const height = rect.height;
+
+            // Clear Canvas
+            ctx.clearRect(0, 0, width, height);
+
+            if (points.length === 0) return;
+
+            // Find Bounding Box for auto-scaling
+            let minE = Infinity, maxE = -Infinity;
+            let minN = Infinity, maxN = -Infinity;
+
+            points.forEach(pt => {
+                if (pt.e < minE) minE = pt.e;
+                if (pt.e > maxE) maxE = pt.e;
+                if (pt.n < minN) minN = pt.n;
+                if (pt.n > maxN) maxN = pt.n;
+            });
+
+            const rangeE = (maxE - minE) || 1;
+            const rangeN = (maxN - minN) || 1;
+
+            const padding = 50; // pixels
+            const availableWidth = width - padding * 2;
+            const availableHeight = height - padding * 2;
+
+            // Uniform scale factor
+            const scale = Math.min(availableWidth / rangeE, availableHeight / rangeN);
+
+            // Function to map real-world coordinates (E, N) to Canvas (X, Y)
+            // Note: Canvas Y increases downwards, whereas Northing (Y) increases upwards
+            function mapToCanvas(e, n) {
+                const x = padding + (e - minE) * scale + (availableWidth - rangeE * scale) / 2;
+                const y = height - (padding + (n - minN) * scale + (availableHeight - rangeN * scale) / 2);
+                return { x, y };
+            }
+
+            // Draw Background Grid
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1;
+            const gridCount = 5;
+            for (let i = 0; i <= gridCount; i++) {
+                const x = padding + (availableWidth / gridCount) * i;
+                const y = padding + (availableHeight / gridCount) * i;
+                
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Draw Fill & Outline
+            if (points.length >= 3) {
+                ctx.beginPath();
+                const start = mapToCanvas(points[0].e, points[0].n);
+                ctx.moveTo(start.x, start.y);
+
+                for (let i = 1; i < points.length; i++) {
+                    const pt = mapToCanvas(points[i].e, points[i].n);
+                    ctx.lineTo(pt.x, pt.y);
+                }
+
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+                ctx.fill();
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Draw Points and Labels
+            points.forEach(pt => {
+                const pos = mapToCanvas(pt.e, pt.n);
+
+                // Point Marker
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#1e293b';
+                ctx.fill();
+
+                // Label
+                ctx.font = '11px sans-serif';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(`P${pt.p}`, pos.x + 7, pos.y - 7);
+            });
+        }
+
+        // Main Execution Flow
+        function processCSV() {
+            const csvText = document.getElementById('csvText').value;
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.style.display = 'none';
+
+            const points = parsePENZD(csvText);
+
+            if (points.length < 3) {
+                errorDiv.innerText = "Please provide at least 3 valid coordinate points to construct a polygon.";
+                errorDiv.style.display = 'block';
+            }
+
+            const area = calculateShoelaceArea(points);
+            const perimeter = calculatePerimeter(points);
+
+            // Unit Conversions (assuming Eastings and Northings are in meters/feet)
+            const acres = area / 4046.85642;      // if meters
+            const hectares = area / 10000;         // if meters
+
+            document.getElementById('areaVal').innerText = `Area: ${area.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} sq. units`;
+            document.getElementById('acresVal').innerText = `(${acres.toFixed(4)} Acres / ${hectares.toFixed(4)} Hectares if coordinates are in meters)`;
+            document.getElementById('perimeterVal').innerText = `Perimeter: ${perimeter.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} units`;
+
+            updateTable(points);
+            drawPolygon(points);
+        }
+
+        // Initialize on page load with sample data
+        window.onload = function() {
+            loadSampleData();
+        };
+
+        // Redraw canvas on window resize to keep pixel ratio sharp
+        window.onresize = function() {
+            const points = parsePENZD(document.getElementById('csvText').value);
+            drawPolygon(points);
+        };
+    </script>
+</body>
+</html>
