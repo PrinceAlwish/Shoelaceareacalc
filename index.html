@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PENZD Land Area Calculator & Canvas Plotter</title>
+    
+    <!-- SVG Favicon (Surveying / Polygon Plot icon) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%232563eb'/><path d='M16 44 L28 16 L48 24 L44 48 Z' fill='rgba(255,255,255,0.2)' stroke='%23ffffff' stroke-width='4' stroke-linejoin='round'/><circle cx='16' cy='44' r='4' fill='%23ffffff'/><circle cx='28' cy='16' r='4' fill='%23ffffff'/><circle cx='48' cy='24' r='4' fill='%23ffffff'/><circle cx='44' cy='48' r='4' fill='%23ffffff'/></svg>">
+
     <style>
         :root {
             --primary: #2563eb;
@@ -386,7 +390,6 @@
             const scale = Math.min(availableWidth / rangeE, availableHeight / rangeN);
 
             // Function to map real-world coordinates (E, N) to Canvas (X, Y)
-            // Note: Canvas Y increases downwards, whereas Northing (Y) increases upwards
             function mapToCanvas(e, n) {
                 const x = padding + (e - minE) * scale + (availableWidth - rangeE * scale) / 2;
                 const y = height - (padding + (n - minN) * scale + (availableHeight - rangeN * scale) / 2);
