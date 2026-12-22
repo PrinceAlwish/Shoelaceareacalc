@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Shoelace Survey Calculator - Area from Coordinates</title>
+<style>
+:root{
+  --g:#2e7d32; --g7:#1b5e20; --g1:#e8f5e9; --g05:#f1f8e9; --line:#a5d6a7;
+  --ink:#1b2a1e; --warn:#bf360c; --warn-bg:#fff8e1; --paper:#fefefe;
+  --hair:rgba(46,125,50,.2);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);line-height:1.5;
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(to right,rgba(165,214,167,.32) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(165,214,167,.32) 1px,transparent 1px),
+    linear-gradient(to right,rgba(46,125,50,.16) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(46,125,50,.16) 1px,transparent 1px);
+  background-size:24px 24px,24px 24px,120px 120px,120px 120px;
+  -webkit-tap-highlight-color:transparent;
+}
+.mono{font-family:var(--mono)}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+
+/* header */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(254,254,254,.94);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--hair);
+  padding-top:env(safe-area-inset-top,0px);
+}
+.hwrap{
+  max-width:1440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{
+  flex:none;width:36px;height:36px;border-radius:3px;background:var(--g);color:#fff;
+  display:grid;place-items:center;font:700 11px var(--mono);letter-spacing:.1em;
+}
+h1{margin:0;font:700 13px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--g)}
+.sub{margin:3px 0 0;font:10px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:rgba(46,125,50,.65)}
+.badge{
+  flex:none;font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;
+  padding:5px 8px;background:var(--g1);border:1px solid var(--line);color:var(--g);white-space:nowrap;
+}
+.badge i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--g);margin-right:6px;vertical-align:1px}
+.badge.off i{background:#ef6c00}
+
+/* layout */
+main{
+  max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;
+  padding:16px max(12px,env(safe-area-inset-right,0px)) 24px max(12px,env(safe-area-inset-left,0px));
+}
+@media (min-width:1100px){
+  main{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding-top:28px;padding-bottom:32px}
+}
+section{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:rgba(255,255,255,.94);border:1px solid var(--hair);min-width:0}
+.card.strong{background:#fff;border:2px solid var(--g);box-shadow:0 12px 32px rgba(27,94,32,.12);position:relative}
+.card.strong:before{content:"";position:absolute;left:-2px;right:-2px;top:-2px;height:4px;background:var(--g)}
+.chead{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 12px;border-bottom:1px solid var(--hair);
+}
+.lbl{font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.tiny{font:10px/1.5 var(--mono);color:rgba(46,125,50,.7)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* inputs */
+#blockName{
+  font:700 14px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--g7);
+  background:rgba(232,245,233,.7);border:1px solid var(--line);padding:6px 8px;width:140px;max-width:100%;outline:none;border-radius:0;
+}
+.colhead,.prow{
+  display:grid;grid-template-columns:minmax(58px,.85fr) minmax(0,1.5fr) minmax(0,1.5fr) 40px;gap:6px;align-items:center;padding:6px 10px;
+}
+.colhead{
+  background:var(--g1);border-bottom:1px solid var(--line);
+  font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--g);padding-top:9px;padding-bottom:9px;
+}
+.colhead span:nth-child(2),.colhead span:nth-child(3){text-align:right;padding-right:8px}
+.prow{border-bottom:1px solid var(--g1)}
+.prow:hover{background:rgba(241,248,233,.7)}
+.in{
+  width:100%;min-width:0;height:42px;font-size:16px; /* 16px stops iOS zoom-on-focus */
+  background:transparent;border:1px solid transparent;border-bottom-color:var(--line);
+  padding:0 6px;outline:none;border-radius:0;-webkit-appearance:none;appearance:none;
+}
+.in.num{text-align:right;font-family:var(--mono);font-size:16px;border-color:#dfeee0;background:#fbfefb;-moz-appearance:textfield}
+.in.num::-webkit-outer-spin-button,.in.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.in.stn{font:700 15px var(--mono);text-transform:uppercase}
+.in:focus,#blockName:focus{border-color:var(--g);box-shadow:0 0 0 1px var(--g);background:#fff}
+.del{
+  width:38px;height:38px;border:0;background:transparent;color:rgba(46,125,50,.55);
+  font-size:22px;line-height:1;border-radius:2px;
+}
+.del:hover,.del:active{background:#ffebee;color:#c62828}
+.closerow{
+  display:grid;grid-template-columns:minmax(58px,.85fr) minmax(0,1.5fr) minmax(0,1.5fr) 40px;gap:6px;
+  padding:9px 10px;background:rgba(232,245,233,.45);border-top:1px dashed var(--line);opacity:.8;
+  font:12px var(--mono);align-items:center;
+}
+.closerow b{font-size:11px}
+.closerow span:nth-child(2),.closerow span:nth-child(3){text-align:right;padding-right:8px}
+.closerow span:last-child{font-size:9px;color:rgba(46,125,50,.7)}
+.empty{padding:20px 14px;font:12px var(--mono);color:rgba(46,125,50,.7);text-align:center}
+
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.btn{
+  min-height:44px;font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--g);color:var(--g);background:transparent;padding:8px;transition:background .15s,color .15s;
+}
+.btn:hover{background:var(--g);color:#fff}
+.btn.soft{background:var(--g1);border-color:var(--line)}
+.btn.soft:hover{background:#c8e6c9;color:var(--g)}
+.btn.danger{border-color:#ef9a9a;color:#c62828}
+.btn.danger:hover{background:#ffebee;color:#c62828}
+.btn.primary{background:var(--g);color:#fff;box-shadow:0 2px 0 var(--g7)}
+.btn.primary:hover{background:var(--g7)}
+.btn.primary:active{transform:translateY(1px);box-shadow:none}
+.hint{padding:0 12px 12px}
+
+.formula{background:var(--g7);color:var(--g1);padding:16px;border:1px solid var(--g);font-family:var(--mono)}
+.formula .t{font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.7;margin-bottom:8px}
+.formula .f{font-size:13px;line-height:1.7}
+.formula .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.formula .two div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);padding:8px;min-width:0}
+.formula .two small{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;opacity:.65}
+.formula .two b{display:block;font-size:12px;overflow-wrap:anywhere}
+
+/* diagram */
+.dhead{display:grid;grid-template-columns:48px 1fr 1fr;background:var(--g);color:#fff;padding:9px 0;font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.dhead span{text-align:center}
+.diag{position:relative}
+.drow{
+  position:absolute;left:0;right:0;display:grid;grid-template-columns:48px 1fr 1fr;align-items:center;
+  font:12px var(--mono);border-bottom:1px solid var(--g1);background:#fff;cursor:pointer;
+}
+.drow:nth-child(even){background:rgba(241,248,233,.5)}
+.drow.last{background:#fffde7;font-weight:700}
+.drow.sel{background:rgba(200,230,201,.7)}
+.drow span{text-align:center;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow span:first-child{font-size:10px;color:rgba(46,125,50,.65)}
+.diag svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.detail{border-top:1px solid var(--line);padding:12px;background:rgba(232,245,233,.5);font:11px/1.7 var(--mono);min-height:64px;overflow-wrap:anywhere}
+.detail .gk{color:var(--g);font-weight:700}
+.detail .ok{color:var(--warn);font-weight:700}
+.detail em{font-style:normal;font-weight:700;background:#fff;padding:0 4px;border:1px solid var(--line)}
+.detail em.o{border-color:#ef9a9a}
+.sums{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);font-family:var(--mono)}
+.sums>div{padding:12px;min-width:0}
+.sums>div:first-child{background:#fff;border-right:1px solid var(--line)}
+.sums>div:last-child{background:var(--warn-bg)}
+.sums small{display:block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.sums b{display:block;margin-top:4px;font-size:14px;overflow-wrap:anywhere}
+.areabar{background:var(--g7);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono)}
+.areabar small{display:block;font-size:9px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+
+table{width:100%;border-collapse:collapse;font:11px var(--mono)}
+th{background:var(--g1);color:var(--g);font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--g05);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td.o{color:var(--warn)}
+tr.sel td{background:#c8e6c9}
+tr.tot td{background:var(--g1);font-weight:700;border-top:2px solid var(--g)}
+tbody tr:hover td{background:rgba(232,245,233,.7)}
+
+/* result */
+.result{padding:18px}
+.rtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.big{margin:8px 0 0;font:700 clamp(28px,9vw,38px)/1.05 var(--mono);letter-spacing:-.02em;color:var(--g7);overflow-wrap:anywhere}
+.ibtn{width:44px;height:44px;border:1px solid var(--line);background:var(--g1);color:var(--g);font:700 10px var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.ibtn:hover{background:var(--g);color:#fff}
+.toast{display:inline-block;margin-top:10px;background:var(--g7);color:#fff;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:4px 8px}
+.pair{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair>div{padding:12px;border:1px solid var(--line);background:var(--g05);min-width:0;font-family:var(--mono)}
+.pair>div.y{background:#fffde7;border-color:#ffe082}
+.pair small{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(46,125,50,.8)}
+.pair div.y small{color:rgba(245,127,23,.9)}
+.pair b{display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere}
+.pair i{display:block;font-style:normal;font-size:9px;opacity:.6}
+.check{margin-top:14px;border:1px dashed var(--line);padding:12px;background:#fafffe;font:11px/1.7 var(--mono);overflow-wrap:anywhere}
+.check b.h{background:var(--g1);padding:0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--line);background:var(--g1);color:var(--g)}
+.chip.w{background:var(--warn-bg);border-color:#ffe082;color:var(--warn)}
+.card.flash .big{animation:fl .9s}
+@keyframes fl{0%{opacity:.3}100%{opacity:1}}
+
+canvas{display:block;width:100%;height:300px;background:#fafffe}
+.trav{background:#1b2a1e;color:#c8e6c9;font:10px/1.5 var(--mono);padding:8px 12px;overflow-wrap:anywhere}
+.note{padding:12px;background:var(--g05);border-top:1px solid var(--line);font:10px/1.7 var(--mono);color:rgba(46,125,50,.85)}
+.cnt{font:700 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;background:var(--g);color:#fff;padding:4px 7px}
+.titlebar{background:var(--g);color:#fff;padding:9px 12px;display:flex;justify-content:space-between;font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.sectitle{padding:9px 12px;background:var(--g05);border-bottom:1px solid var(--line);font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--g)}
+
+footer{
+  border-top:1px solid var(--line);background:#fff;padding:14px max(14px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
+  font:10px/1.6 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:rgba(46,125,50,.65);
+  display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;
+}
+
+@media (max-width:420px){
+  .sub{display:none}
+  .badge{display:none}
+  .colhead,.prow,.closerow{gap:4px;padding-left:6px;padding-right:6px}
+  .btns{padding:10px}
+}
+@media print{
+  header,.btns,.hint,.del,.ibtn,.badge{display:none!important}
+  body{background:#fff}
+  .colhead,.prow,.closerow{grid-template-columns:1fr 1.5fr 1.5fr}
+  main{display:block}
+  section{display:block}
+  .card{break-inside:avoid;margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="brand">
+      <div class="logo">SURV</div>
+      <div>
+        <h1>Survey Computation - Area</h1>
+        <p class="sub">Shoelace formula &bull; Northing, Easting</p>
+      </div>
+    </div>
+    <span class="badge" id="netBadge"><i></i><span id="netText">Works offline</span></span>
+  </div>
+</header>
+
+<main>
+
+  <!-- COLUMN 1 : INPUT -->
+  <section>
+    <div class="card">
+      <div class="chead">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="lbl">Input Block</span>
+          <input id="blockName" type="text" value="Block P" aria-label="Block name" autocomplete="off" spellcheck="false">
+        </div>
+        <span class="tiny">Northing first</span>
+      </div>
+
+      <div class="scroll">
+        <div class="colhead">
+          <span>Station</span><span>Northing (N)</span><span>Easting (E)</span><span></span>
+        </div>
+        <div id="rows"></div>
+        <div id="closeRow"></div>
+      </div>
+
+      <div class="btns">
+        <button type="button" class="btn" id="addBtn">+ Add Point</button>
+        <button type="button" class="btn soft" id="exBtn">Load Example</button>
+        <button type="button" class="btn danger" id="clrBtn">Clear All</button>
+        <button type="button" class="btn primary" id="calcBtn">Calculate</button>
+      </div>
+      <p class="tiny hint">Enter stations in order around the parcel (clockwise or anticlockwise). Press Enter in the last field to add the next point. Results update as you type, and your data is saved on this device.</p>
+    </div>
+
+    <div class="formula">
+      <div class="t">Formula Used</div>
+      <div class="f">Area = &frac12; &times; | &Sigma;(E<sub>i</sub>&middot;N<sub>i+1</sub>) &minus; &Sigma;(N<sub>i</sub>&middot;E<sub>i+1</sub>) |</div>
+      <div class="two">
+        <div><small>SUM1 &Sigma;E&middot;N+1</small><b id="f1">-</b></div>
+        <div><small>SUM2 &Sigma;N&middot;E+1</small><b id="f2">-</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMN 2 : CROSS MULTIPLICATION -->
+  <section>
+    <div class="card" style="position:relative;overflow:hidden">
+      <div style="position:absolute;left:0;right:0;top:0;height:3px;background:var(--g)"></div>
+      <div style="padding:20px 12px 12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+          <h2 class="lbl" style="margin:0;letter-spacing:.14em">Cross-Multiplication</h2>
+          <span class="chip">Multiply along arrows</span>
+        </div>
+        <p class="tiny" style="margin:8px 0 0">Replicates the green computation sheet. Tap or hover a row to isolate its two products.</p>
+      </div>
+      <div style="border-top:1px solid rgba(165,214,167,.6);background:#fafffe">
+        <div class="dhead"><span>#</span><span>N / Northing</span><span>E / Easting</span></div>
+        <div class="diag" id="diag"></div>
+      </div>
+      <div class="detail" id="detail"></div>
+      <div class="sums">
+        <div><small style="color:var(--g)">SUM1 &Sigma;(Ei&middot;Ni+1)</small><b id="s1">-</b></div>
+        <div><small style="color:var(--warn)">SUM2 &Sigma;(Ni&middot;Ei+1)</small><b id="s2">-</b></div>
+      </div>
+      <div class="areabar">
+        <div><small>Area Computation</small><div style="font-size:12px;margin-top:4px">| SUM1 &minus; SUM2 | &divide; 2</div></div>
+        <div style="text-align:right"><small>Difference</small><div style="font-size:13px;font-weight:700;margin-top:2px" id="diff">-</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="overflow:hidden">
+      <div class="sectitle">Multiplication Steps</div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>i</th><th>Stn</th><th>Ei&middot;Ni+1</th><th>Ni&middot;Ei+1</th></tr></thead>
+          <tbody id="stepsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMN 3 : RESULT -->
+  <section>
+    <div class="card strong" id="resCard">
+      <div class="result">
+        <div class="rtop">
+          <div style="min-width:0">
+            <div class="lbl" style="letter-spacing:.2em;font-size:10px">Result &bull; <span id="rName">Block P</span></div>
+            <p class="big" id="rArea">0.00</p>
+            <div class="tiny" style="letter-spacing:.1em;text-transform:uppercase;margin-top:4px">Square units (m&sup2;)</div>
+          </div>
+          <div style="display:flex;gap:8px;flex:none">
+            <button type="button" class="ibtn" id="copyBtn" aria-label="Copy result" title="Copy result">Copy</button>
+            <button type="button" class="ibtn" id="csvBtn" aria-label="Download CSV" title="Download CSV">CSV</button>
+          </div>
+        </div>
+        <div id="toast"></div>
+        <div class="chips" id="chips"></div>
+        <div class="pair">
+          <div><small>Hectares</small><b id="rHa">-</b><i>area / 10,000</i></div>
+          <div class="y"><small>Acres</small><b id="rAc">-</b><i>area &times; 0.000247105</i></div>
+        </div>
+        <div class="check" id="check"></div>
+        <div style="margin-top:12px"><button type="button" class="btn soft" id="printBtn" style="width:100%">Print / Save as PDF</button></div>
+      </div>
+    </div>
+
+    <div class="card" style="overflow:hidden">
+      <div class="chead" style="background:var(--g1)">
+        <span class="lbl">Parcel Preview &bull; To Scale</span>
+        <span class="cnt" id="vcount">0 vertices</span>
+      </div>
+      <canvas id="cv" aria-label="Parcel preview"></canvas>
+      <div class="trav" id="trav"></div>
+    </div>
+
+    <div class="card" style="overflow:hidden">
+      <div class="titlebar"><span>Full Shoelace Table</span><span style="opacity:.7" id="rowCount">0 rows</span></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>i</th><th>Station</th><th>Ni</th><th>Ei</th><th>Ei&middot;Ni+1</th><th>Ni&middot;Ei+1</th></tr></thead>
+          <tbody id="fullBody"></tbody>
+        </table>
+      </div>
+      <div class="note" id="fullNote"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span>Digital replica of survey green sheet &bull; Shoelace formula</span>
+  <span>Built for field computation &bull; <span id="yr"></span></span>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE = 'shoelace-survey-NE-v1';
+  var EXAMPLE = [
+    { station: 'K131C', n: '7573.357', e: '-141699.172' },
+    { station: 'A1',    n: '7478.946', e: '-141701.059' },
+    { station: 'F',     n: '7478.942', e: '-141664.669' },
+    { station: 'A12',   n: '7543.69',  e: '-141664.13'  }
+  ];
+  var ROW_H = 44;
+  var uid = 0;
+  var state = { block: 'Block P', points: [] };
+  var selected = null;
+  var last = null;
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(v, d) {
+    if (d == null) d = 3;
+    if (typeof v !== 'number' || !isFinite(v)) return '-';
+    return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function mk(p) { uid += 1; return { id: 'p' + uid, station: p.station, n: p.n, e: p.e }; }
+
+  /* ---------- storage (safe if blocked) ---------- */
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        block: state.block,
+        points: state.points.map(function (p) { return { station: p.station, n: p.n, e: p.e }; })
+      }));
+    } catch (err) {}
+  }
+  function load() {
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(STORE)); } catch (err) {}
+    if (data && Array.isArray(data.points)) {
+      state.block = typeof data.block === 'string' ? data.block : 'Block P';
+      state.points = data.points.map(function (p) {
+        return mk({ station: String(p.station == null ? '' : p.station), n: String(p.n == null ? '' : p.n), e: String(p.e == null ? '' : p.e) });
+      });
+    } else {
+      state.points = EXAMPLE.map(mk);
+    }
+  }
+
+  /* ---------- maths ---------- */
+  function compute() {
+    var valid = state.points.map(function (p, i) {
+      return { station: p.station || ('P' + (i + 1)), n: parseFloat(p.n), e: parseFloat(p.e) };
+    }).filter(function (p) { return isFinite(p.n) && isFinite(p.e); });
+    var skipped = state.points.length - valid.length;
+    var r = { valid: valid, skipped: skipped, sum1: 0, sum2: 0, area: 0, signed: 0, details: [], closed: valid.slice() };
+    if (valid.length < 3) return r;
+    var closed = valid.concat([valid[0]]);
+    var s1 = 0, s2 = 0, details = [];
+    for (var i = 0; i < valid.length; i++) {
+      var a = closed[i], b = closed[i + 1];
+      var p1 = a.e * b.n;      /* Ei x Ni+1 */
+      var p2 = a.n * b.e;      /* Ni x Ei+1 */
+      s1 += p1; s2 += p2;
+      details.push({ i: i, station: a.station, ni: a.n, ei: a.e, ni1: b.n, ei1: b.e, p1: p1, p2: p2 });
+    }
+    r.closed = closed; r.details = details; r.sum1 = s1; r.sum2 = s2;
+    r.signed = (s1 - s2) / 2; r.area = Math.abs(s1 - s2) / 2;
+    return r;
+  }
+
+  /* ---------- input table ---------- */
+  function numInput(p, key, label) {
+    var i = h('input', 'in num');
+    i.type = 'number'; i.step = 'any'; i.value = p[key];
+    i.setAttribute('aria-label', label);
+    i.addEventListener('input', function () { p[key] = i.value; update(); });
+    return i;
+  }
+
+  function renderInputs() {
+    var box = $('rows');
+    box.innerHTML = '';
+    if (!state.points.length) {
+      box.appendChild(h('div', 'empty', 'No points yet. Tap "+ Add Point" to begin.'));
+    }
+    state.points.forEach(function (p) {
+      var row = h('div', 'prow');
+      var s = h('input', 'in stn');
+      s.type = 'text'; s.value = p.station; s.autocomplete = 'off'; s.spellcheck = false;
+      s.setAttribute('autocapitalize', 'characters');
+      s.setAttribute('aria-label', 'Station name');
+      s.addEventListener('input', function () { p.station = s.value; update(); });
+      var n = numInput(p, 'n', 'Northing');
+      var e = numInput(p, 'e', 'Easting');
+      var d = h('button', 'del', '\u00D7');
+      d.type = 'button'; d.setAttribute('aria-label', 'Delete point');
+      d.addEventListener('click', function () {
+        state.points = state.points.filter(function (q) { return q.id !== p.id; });
+        selected = null; renderInputs(); update();
+      });
+      row.appendChild(s); row.appendChild(n); row.appendChild(e); row.appendChild(d);
+      box.appendChild(row);
+    });
+    renderClose();
+  }
+
+  function renderClose() {
+    var c = $('closeRow');
+    c.innerHTML = '';
+    var f = state.points[0];
+    if (!f) return;
+    var div = h('div', 'closerow');
+    var a = h('span'); var b = h('b', null, (f.station || 'P1') + ' *'); a.appendChild(b);
+    div.appendChild(a);
+    div.appendChild(h('span', null, fmt(parseFloat(f.n), 3)));
+    div.appendChild(h('span', null, fmt(parseFloat(f.e), 3)));
+    div.appendChild(h('span', null, 'CLOSE'));
+    c.appendChild(div);
+  }
+
+  function addPoint(focus) {
+    state.points.push(mk({ station: 'P' + (state.points.length + 1), n: '', e: '' }));
+    renderInputs(); update();
+    if (focus) {
+      var rows = $('rows').querySelectorAll('.prow');
+      var lastRow = rows[rows.length - 1];
+      if (lastRow) { var inp = lastRow.querySelector('input'); if (inp) { inp.focus(); try { inp.select(); } catch (e) {} } }
+    }
+  }
+
+  /* Enter moves to next field; Enter in the final field adds a point */
+  $('rows').addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.keyCode !== 13) return;
+    var t = ev.target;
+    if (!t || t.tagName !== 'INPUT') return;
+    ev.preventDefault();
+    var all = Array.prototype.slice.call($('rows').querySelectorAll('input'));
+    var idx = all.indexOf(t);
+    if (idx > -1 && idx < all.length - 1) { all[idx + 1].focus(); }
+    else if (idx === all.length - 1) { addPoint(true); }
+  });
+
+  /* ---------- outputs ---------- */
+  function update() {
+    save();
+    renderClose();
+    var r = compute();
+    last = r;
+    var name = state.block || 'Block';
+
+    $('f1').textContent = fmt(r.sum1, 3);
+    $('f2').textContent = fmt(r.sum2, 3);
+    $('s1').textContent = fmt(r.sum1, 3);
+    $('s2').textContent = fmt(r.sum2, 3);
+    $('diff').textContent = fmt(Math.abs(r.sum1 - r.sum2), 3);
+    $('rName').textContent = name;
+    $('rArea').textContent = fmt(r.area, 2);
+    $('rHa').textContent = fmt(r.area / 10000, 6);
+    $('rAc').textContent = fmt(r.area * 0.000247105381, 6);
+
+    var chips = $('chips'); chips.innerHTML = '';
+    if (r.valid.length < 3) {
+      chips.appendChild(h('span', 'chip w', 'Need at least 3 complete points'));
+    } else {
+      chips.appendChild(h('span', 'chip', r.signed >= 0 ? 'Anticlockwise traverse' : 'Clockwise traverse'));
+    }
+    if (r.skipped > 0 && r.valid.length >= 3) {
+      chips.appendChild(h('span', 'chip w', r.skipped + ' incomplete row' + (r.skipped > 1 ? 's' : '') + ' ignored'));
+    }
+
+    $('check').innerHTML = '<b style="color:var(--g)">Check:</b> Area = &frac12; | ' + fmt(r.sum1, 1) + ' &minus; ' + fmt(r.sum2, 1) +
+      ' | = <b class="h">' + fmt(r.area, 3) + '</b>';
+
+    $('vcount').textContent = r.valid.length + ' vertices';
+    $('rowCount').textContent = r.details.length + ' rows';
+    $('trav').textContent = r.valid.length
+      ? '\u21BB Traversal: ' + r.valid.map(function (p) { return p.station; }).join(' \u2192 ') + ' \u2192 ' + r.valid[0].station
+      : 'Add points to see the traversal';
+
+    renderSteps(r);
+    renderFull(r);
+    renderDiagram(r);
+    renderDetail(r);
+    drawPreview(r);
+  }
+
+  function selectRow(i) { selected = (selected === i) ? null : i; renderDiagram(last); renderSteps(last); renderDetail(last); }
+
+  function renderSteps(r) {
+    var tb = $('stepsBody'); tb.innerHTML = '';
+    r.details.forEach(function (d, i) {
+      var tr = document.createElement('tr');
+      if (selected === i) tr.className = 'sel';
+      tr.innerHTML = '<td style="color:rgba(46,125,50,.65)">' + i + '</td><td><b>' + esc(d.station) + '</b></td><td>' + fmt(d.p1, 2) + '</td><td class="o">' + fmt(d.p2, 2) + '</td>';
+      tr.addEventListener('click', function () { selectRow(i); });
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderFull(r) {
+    var tb = $('fullBody'); tb.innerHTML = '';
+    var html = '';
+    r.details.forEach(function (d) {
+      html += '<tr><td style="color:rgba(46,125,50,.6)">' + d.i + '</td><td><b>' + esc(d.station) + '</b></td><td>' + fmt(d.ni, 3) + '</td><td>' + fmt(d.ei, 3) +
+        '</td><td style="font-weight:600">' + fmt(d.p1, 3) + '</td><td class="o" style="font-weight:600">' + fmt(d.p2, 3) + '</td></tr>';
+    });
+    if (r.details.length) {
+      html += '<tr class="tot"><td colspan="4" style="text-align:right;letter-spacing:.1em;font-size:10px;color:var(--g)">SUMS</td><td>' + fmt(r.sum1, 3) + '</td><td class="o">' + fmt(r.sum2, 3) + '</td></tr>';
+    }
+    tb.innerHTML = html;
+    var first = r.valid[0];
+    $('fullNote').innerHTML = r.details.length
+      ? '&bull; Area = 0.5 &times; |SUM1 &minus; SUM2| = 0.5 &times; |' + fmt(r.sum1, 3) + ' &minus; ' + fmt(r.sum2, 3) + '| = <b>' + fmt(r.area, 3) + '</b> sq. units<br>&bull; Closure: polygon auto-closed by repeating the first station (' + esc(first.station) + ') &mdash; matches the green computation sheet method.'
+      : '&bull; Enter at least three points with both Northing and Easting.';
+  }
+
+  function svgEl(name, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]); }
+    return e;
+  }
+
+  function renderDiagram(r) {
+    var wrap = $('diag');
+    var rows = r.closed;
+    wrap.innerHTML = '';
+    wrap.style.height = (rows.length * ROW_H) + 'px';
+    if (!rows.length) return;
+
+    rows.forEach(function (p, i) {
+      var isLast = (i === rows.length - 1 && rows.length > 1 && r.valid.length >= 3);
+      var d = h('div', 'drow' + (isLast ? ' last' : '') + (selected === i ? ' sel' : ''));
+      d.style.top = (i * ROW_H) + 'px';
+      d.style.height = ROW_H + 'px';
+      d.appendChild(h('span', null, isLast ? '\u21A9' : String(i)));
+      d.appendChild(h('span', null, fmt(p.n, 3)));
+      d.appendChild(h('span', null, fmt(p.e, 3)));
+      if (!isLast && i < rows.length - 1) {
+        d.addEventListener('click', function () { selectRow(i); });
+        d.addEventListener('mouseenter', function () {
+          if (selected !== i) { selected = i; renderDiagram(last); renderSteps(last); renderDetail(last); }
+        });
+      }
+      wrap.appendChild(d);
+    });
+
+    var W = wrap.clientWidth;
+    if (!W || r.details.length < 1) return;
+    var H = rows.length * ROW_H;
+    var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H });
+    var defs = svgEl('defs', {});
+    function marker(id, color) {
+      var m = svgEl('marker', { id: id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto', markerUnits: 'userSpaceOnUse' });
+      m.appendChild(svgEl('path', { d: 'M0,0 L8,4 L0,8 z', fill: color }));
+      defs.appendChild(m);
+    }
+    marker('arrG', '#2e7d32'); marker('arrR', '#ef6c00');
+    svg.appendChild(defs);
+
+    var colW = (W - 48) / 2;
+    var xN = 48 + colW * 0.5;   /* Northing column centre (left)  */
+    var xE = 48 + colW * 1.5;   /* Easting column centre (right)  */
+    r.details.forEach(function (d, i) {
+      var y1 = i * ROW_H + ROW_H * 0.76;
+      var y2 = (i + 1) * ROW_H + ROW_H * 0.24;
+      var on = selected === i;
+      /* green: Ei (right) -> Ni+1 (left) */
+      svg.appendChild(svgEl('line', {
+        x1: xE, y1: y1, x2: xN, y2: y2, stroke: on ? '#1b5e20' : '#2e7d32',
+        'stroke-width': on ? 2.4 : 1.2, 'stroke-opacity': on ? 1 : 0.55, 'marker-end': 'url(#arrG)'
+      }));
+      /* orange: Ni (left) -> Ei+1 (right) */
+      svg.appendChild(svgEl('line', {
+        x1: xN, y1: y1, x2: xE, y2: y2, stroke: on ? '#bf360c' : '#ef6c00',
+        'stroke-width': on ? 2.4 : 1.2, 'stroke-opacity': on ? 1 : 0.5,
+        'stroke-dasharray': on ? '0' : '4 3', 'marker-end': 'url(#arrR)'
+      }));
+    });
+    wrap.appendChild(svg);
+  }
+
+  function renderDetail(r) {
+    var d = $('detail');
+    if (selected != null && r.details[selected]) {
+      var x = r.details[selected], i = selected;
+      d.innerHTML =
+        '<div><span class="gk">&searr; E' + i + '&middot;N' + (i + 1) + ':</span> ' + fmt(x.ei, 3) + ' &times; ' + fmt(x.ni1, 3) + ' = <em>' + fmt(x.p1, 3) + '</em></div>' +
+        '<div><span class="ok">&swarr; N' + i + '&middot;E' + (i + 1) + ':</span> ' + fmt(x.ni, 3) + ' &times; ' + fmt(x.ei1, 3) + ' = <em class="o">' + fmt(x.p2, 3) + '</em></div>';
+    } else {
+      d.innerHTML = '<span class="tiny" style="letter-spacing:.08em;text-transform:uppercase">Tap or hover a row to see its multiplication &bull; Green = &Sigma;E&middot;N+1 &bull; Orange = &Sigma;N&middot;E+1</span>';
+    }
+  }
+
+  /* ---------- canvas preview (Easting = x axis, Northing = y axis) ---------- */
+  function drawPreview(r) {
+    var cv = $('cv');
+    var ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) return;
+    var dpr = window.devicePixelRatio || 1;
+    var rect = cv.getBoundingClientRect();
+    var w = rect.width, ht = rect.height;
+    if (!w || !ht) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(ht * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, ht);
+
+    ctx.strokeStyle = 'rgba(165,214,167,0.28)'; ctx.lineWidth = 1;
+    var g;
+    for (g = 0; g < w; g += 24) { ctx.beginPath(); ctx.moveTo(g + .5, 0); ctx.lineTo(g + .5, ht); ctx.stroke(); }
+    for (g = 0; g < ht; g += 24) { ctx.beginPath(); ctx.moveTo(0, g + .5); ctx.lineTo(w, g + .5); ctx.stroke(); }
+
+    var pts = r.valid;
+    ctx.font = '700 11px ui-monospace,Menlo,Consolas,monospace';
+    if (pts.length < 3) {
+      ctx.fillStyle = '#1b2a1e';
+      ctx.fillText('Add at least 3 points to preview parcel', 16, 26);
+      return;
+    }
+    var es = pts.map(function (p) { return p.e; }), ns = pts.map(function (p) { return p.n; });
+    var minE = Math.min.apply(null, es), maxE = Math.max.apply(null, es);
+    var minN = Math.min.apply(null, ns), maxN = Math.max.apply(null, ns);
+    var pad = 40, spanE = (maxE - minE) || 1, spanN = (maxN - minN) || 1;
+    var sc = Math.min((w - pad * 2) / spanE, (ht - pad * 2) / spanN) * 0.95;
+    function P(p) { return { x: (p.e - minE - spanE / 2) * sc + w / 2, y: (p.n - minN - spanN / 2) * -sc + ht / 2 }; }
+
+    ctx.beginPath();
+    pts.forEach(function (p, i) { var q = P(p); if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(46,125,50,0.12)'; ctx.fill();
+    ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 2; ctx.stroke();
+
+    pts.forEach(function (p, i) {
+      var a = P(p), b = P(pts[(i + 1) % pts.length]);
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(ang);
+      ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -4); ctx.lineTo(-6, 4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+    pts.forEach(function (p) {
+      var q = P(p);
+      ctx.beginPath(); ctx.arc(q.x, q.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#fefefe'; ctx.fill(); ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#1b2a1e'; ctx.fillText(p.station, q.x + 8, q.y - 8);
+    });
+
+    /* north arrow */
+    ctx.save(); ctx.translate(w - 22, 36);
+    ctx.fillStyle = '#1b5e20'; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(7, 6); ctx.lineTo(0, 2); ctx.lineTo(-7, 6); ctx.closePath(); ctx.fill();
+    ctx.fillText('N', -4, 22);
+    ctx.restore();
+  }
+
+  /* ---------- actions ---------- */
+  function toast(msg) {
+    var t = $('toast');
+    t.innerHTML = '';
+    var s = h('div', 'toast', msg); t.appendChild(s);
+    setTimeout(function () { if (t.firstChild === s) t.innerHTML = ''; }, 2200);
+  }
+
+  function copyText(text, done) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '0'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else { fallback(); }
+  }
+
+  function summaryText(r) {
+    var lines = ['SURVEY COMPUTATION - ' + (state.block || 'Block'), 'Station, Northing, Easting'];
+    r.valid.forEach(function (p) { lines.push(p.station + ', ' + p.n + ', ' + p.e); });
+    lines.push('Area = ' + fmt(r.area, 3) + ' sq units (m2)');
+    lines.push('Hectares = ' + fmt(r.area / 10000, 6));
+    lines.push('Acres = ' + fmt(r.area * 0.000247105381, 6));
+    lines.push('SUM1 (E*N+1) = ' + fmt(r.sum1, 3));
+    lines.push('SUM2 (N*E+1) = ' + fmt(r.sum2, 3));
+    lines.push('Formula: Area = 0.5*|SUM1-SUM2|');
+    return lines.join('\n');
+  }
+
+  function csvCell(v) { var s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+
+  function downloadCsv(r) {
+    var rows = ['i,Station,Northing_i,Easting_i,Northing_i+1,Easting_i+1,Ei*Ni+1,Ni*Ei+1'];
+    r.details.forEach(function (d) {
+      rows.push([d.i, csvCell(d.station), d.ni, d.ei, d.ni1, d.ei1, d.p1, d.p2].join(','));
+    });
+    rows.push('SUM1,' + r.sum1);
+    rows.push('SUM2,' + r.sum2);
+    rows.push('Area_sqm,' + r.area);
+    rows.push('Hectares,' + (r.area / 10000));
+    rows.push('Acres,' + (r.area * 0.000247105381));
+    var csv = '\uFEFF' + rows.join('\r\n');
+    var name = (state.block || 'block').replace(/\s+/g, '_') + '_shoelace.csv';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    if (navigator.msSaveBlob) { navigator.msSaveBlob(blob, name); return; }
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+  }
+
+  $('blockName').addEventListener('input', function () { state.block = this.value; update(); });
+  $('addBtn').addEventListener('click', function () { addPoint(true); });
+  $('exBtn').addEventListener('click', function () {
+    state.points = EXAMPLE.map(mk); selected = null; renderInputs(); update();
+  });
+  $('clrBtn').addEventListener('click', function () {
+    if (state.points.length && !window.confirm('Clear all points?')) return;
+    state.points = []; selected = null; renderInputs(); update();
+  });
+  $('calcBtn').addEventListener('click', function () {
+    update();
+    var c = $('resCard');
+    c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+    if (window.innerWidth < 1100 && c.scrollIntoView) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  $('copyBtn').addEventListener('click', function () {
+    copyText(summaryText(last || compute()), function (ok) { toast(ok ? 'Copied to clipboard' : 'Copy not supported here'); });
+  });
+  $('csvBtn').addEventListener('click', function () { downloadCsv(last || compute()); });
+  $('printBtn').addEventListener('click', function () { window.print(); });
+
+  /* online / offline badge (purely informational - the app never needs the network) */
+  function net() {
+    var on = navigator.onLine !== false;
+    $('netBadge').className = 'badge' + (on ? '' : ' off');
+    $('netText').textContent = on ? 'Works offline' : 'Offline - all good';
+  }
+  window.addEventListener('online', net);
+  window.addEventListener('offline', net);
+
+  var rt;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { if (last) { renderDiagram(last); drawPreview(last); } }, 80);
+  });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { if (last) { renderDiagram(last); drawPreview(last); } }, 250);
+  });
+
+  /* ---------- init ---------- */
+  $('yr').textContent = new Date().getFullYear();
+  load();
+  $('blockName').value = state.block;
+  net();
+  renderInputs();
+  update();
+})();
+</script>
+</body>
+</html>
